@@ -76,8 +76,11 @@ docker compose exec backend composer audit
 ## Где что лежит
 
 - Адреса API — `backend/routes/api.php`; контроллеры — `backend/app/Http/Controllers/`.
+- Лимиты запросов — именованные, в `backend/app/Providers/AppServiceProvider.php`. Новый лимит — новое имя
+  (`throttle:<имя>`), не `throttle:10,1`: лимиты числами делят один счётчик на пользователя.
 - Модели — `backend/app/Models/`; таблицы — `backend/database/migrations/`.
 - Сервисы: 2FA — `TwoFactor`, кеш счётчиков — `ToolStats`, журнал активности — `Audit`
   (`backend/app/Services/`). Важное действие пользователя — записать в журнал через `Audit::log`.
+- Оценки и комментарии — `ToolFeedbackController`, страница инструмента — `frontend/app/dashboard/tools/[id]/`.
 - Страницы — `frontend/app/`; запросы к Laravel — `frontend/app/actions/` и `frontend/lib/api.ts`.
 - Меню по ролям — `frontend/app/dashboard/menu.ts`; доступ к разделам — `frontend/lib/access.ts`.

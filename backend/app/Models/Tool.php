@@ -74,4 +74,16 @@ class Tool extends Model
     {
         return $this->hasMany(ToolImage::class);
     }
+
+    // Комментарии к инструменту
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ToolComment::class);
+    }
+
+    // Оценки 1–5
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(ToolRating::class);
+    }
 }

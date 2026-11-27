@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminToolController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\ToolController;
+use App\Http\Controllers\ToolFeedbackController;
 use App\Http\Controllers\ToolImageController;
 use App\Http\Controllers\TwoFactorController;
 use Illuminate\Support\Facades\Route;
@@ -16,23 +17,23 @@ Route::get('/ping', function () {
         'message' => 'Привет от Laravel!',
         'time' => now()->toDateTimeString(),
     ], 200, [], JSON_UNESCAPED_UNICODE);
-})->middleware('throttle:60,1'); // открыт без входа — поэтому не больше 60 запросов в минуту
+})->middleware('throttle:ping'); // открыт без входа — не больше 60 запросов в минуту
 
-// Вход. throttle:5,1 — не больше 5 попыток в минуту (защита от подбора пароля)
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+// Вход — не больше 5 попыток в минуту (защита от подбора пароля). Лимиты — AppServiceProvider
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 // Второй шаг входа (код Google Authenticator) — тоже не больше 5 попыток в минуту
-Route::post('/login/2fa', [AuthController::class, 'loginTwoFactor'])->middleware('throttle:5,1');
+Route::post('/login/2fa', [AuthController::class, 'loginTwoFactor'])->middleware('throttle:login-2fa');
 
 // Только для вошедших: без правильного токена Laravel ответит 401.
-// throttle:120,1 — не больше 120 запросов в минуту (защита от перегрузки)
-Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
+// throttle:api — не больше 120 запросов в минуту (защита от перегрузки)
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // 2FA в профиле: получить QR → подтвердить кодом → (по желанию) выключить кодом
     Route::post('/2fa/setup', [TwoFactorController::class, 'setup']);
-    Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:10,1');
-    Route::post('/2fa/disable', [TwoFactorController::class, 'disable'])->middleware('throttle:10,1');
+    Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:two-factor');
+    Route::post('/2fa/disable', [TwoFactorController::class, 'disable'])->middleware('throttle:two-factor');
 
     // Инструменты: GET /tools, GET /tools/{id}, POST /tools, PUT /tools/{id}, DELETE /tools/{id}
     Route::apiResource('tools', ToolController::class);
@@ -41,7 +42,14 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::scopeBindings()->group(function () {
         Route::post('/tools/{tool}/images', [ToolImageController::class, 'store']);
         Route::delete('/tools/{tool}/images/{image}', [ToolImageController::class, 'destroy']);
+        // Комментарии: комментарий ищется только среди комментариев этого инструмента
+        Route::delete('/tools/{tool}/comments/{comment}', [ToolFeedbackController::class, 'destroyComment']);
     });
+
+    // Комментарии и оценка (только одобренные инструменты). Добавлять — не больше 10 в минуту
+    Route::get('/tools/{tool}/comments', [ToolFeedbackController::class, 'comments']);
+    Route::post('/tools/{tool}/comments', [ToolFeedbackController::class, 'storeComment'])->middleware('throttle:comments');
+    Route::put('/tools/{tool}/rating', [ToolFeedbackController::class, 'rate'])->middleware('throttle:ratings');
 
     // Админка: только Owner. Middleware role:owner проверяет роль раньше контроллера
     Route::middleware('role:owner')->prefix('admin')->group(function () {

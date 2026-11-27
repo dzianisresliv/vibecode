@@ -18,7 +18,36 @@ export type Tool = {
   images: { id: number; url: string }[];
   status: ToolStatus;                                // модерация: ждёт / одобрен / отклонён
   reviewed_by: { id: number; name: string } | null; // кто проверил
+  documentation_url: string | null;
+  documentation: string | null;
+  usage: string | null;
+  examples: string | null;
+  rating_avg: number | null;     // средняя оценка 1–5 (null — оценок нет)
+  rating_count: number | null;   // сколько оценок
+  comments_count: number | null; // сколько комментариев
+  my_rating: number | null;      // моя оценка (null — не оценивал)
 };
+
+// Комментарий к инструменту
+export type ToolComment = {
+  id: number;
+  body: string;
+  author: { id: number; name: string };
+  created_at: string;
+};
+
+// Один инструмент. null — нет такого или нельзя смотреть (Laravel ответил 404)
+export async function getTool(id: string): Promise<Tool | null> {
+  const res = await api(`/tools/${encodeURIComponent(id)}`);
+  if (!res.ok) return null;
+  return (await res.json()).data;
+}
+
+// Комментарии инструмента, новые сверху
+export async function getComments(id: number): Promise<ToolComment[]> {
+  const res = await api(`/tools/${id}/comments`);
+  return res.ok ? res.json() : [];
+}
 
 export type ToolStatus = "pending" | "approved" | "rejected";
 

@@ -16,7 +16,7 @@ class AdminToolController extends Controller
     // GET /api/admin/tools?status=pending&category=2&role=qa&name=cur — все инструменты в любом статусе
     public function index(Request $request)
     {
-        $request->validate(['status' => ['nullable', 'in:pending,approved,rejected']]);
+        $request->validate(ToolController::FILTER_RULES + ['status' => ['nullable', 'in:pending,approved,rejected']]);
 
         $tools = Tool::with(self::RELATIONS)
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))

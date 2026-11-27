@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { STATUS_LABELS, type Tool } from "@/lib/api";
 
 // Карточка одного инструмента. Используется в списке, на Dashboard и в профиле
@@ -27,7 +28,12 @@ export function ToolCard({ tool, footer }: { tool: Tool; footer?: React.ReactNod
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-lg font-semibold">{tool.name}</h3>
+          <h3 className="text-lg font-semibold">
+            {/* Название ведёт на страницу инструмента: описание, оценка, комментарии */}
+            <Link href={`/dashboard/tools/${tool.id}`} className="hover:text-primary hover:underline">
+              {tool.name}
+            </Link>
+          </h3>
           {tool.categories.length > 0 && (
             <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs text-muted">
               {tool.categories.map((c) => c.name).join(", ")}
@@ -44,6 +50,21 @@ export function ToolCard({ tool, footer }: { tool: Tool; footer?: React.ReactNod
           >
             {STATUS_LABELS[tool.status]}
           </span>
+        )}
+
+        {/* Рейтинг есть только у одобренных: «★ 4,3 (12) · 3 комм.» */}
+        {tool.status === "approved" && tool.rating_count !== null && (
+          <p className="text-sm text-muted">
+            {tool.rating_count > 0 ? (
+              <>
+                <span className="font-medium text-foreground">★ {tool.rating_avg?.toLocaleString("ru-RU")}</span> (
+                {tool.rating_count})
+              </>
+            ) : (
+              "Без оценок"
+            )}
+            {tool.comments_count ? ` · комментариев: ${tool.comments_count}` : ""}
+          </p>
         )}
 
         <p className="text-sm">{tool.description}</p>

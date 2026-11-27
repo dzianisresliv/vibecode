@@ -23,6 +23,9 @@ class Audit
         'tool.approved' => 'Инструмент одобрен',
         'tool.rejected' => 'Инструмент отклонён',
         'category.created' => 'Категория добавлена',
+        'comment.created' => 'Комментарий добавлен',
+        'comment.deleted' => 'Комментарий удалён',
+        'tool.rated' => 'Инструмент оценён',
     ];
 
     public static function log(string $action, string $description, ?Model $subject = null, array $meta = [], ?User $user = null): void

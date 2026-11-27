@@ -30,6 +30,11 @@ class ToolResource extends JsonResource
             'reviewed_by' => $this->reviewer ? ['id' => $this->reviewer->id, 'name' => $this->reviewer->name] : null,
             'reviewed_at' => $this->reviewed_at?->toDateTimeString(),
             'created_at' => $this->created_at?->toDateTimeString(),
+            // Рейтинг и комментарии (есть в списке и на странице инструмента; в админке — null)
+            'rating_avg' => $this->ratings_avg_stars !== null ? round((float) $this->ratings_avg_stars, 1) : null,
+            'rating_count' => $this->ratings_count,
+            'comments_count' => $this->comments_count,
+            'my_rating' => $this->relationLoaded('ratings') ? $this->ratings->first()?->stars : null,
         ];
     }
 }

@@ -18,11 +18,22 @@ class ToolController extends Controller
     // Связи, которые подгружаем вместе с инструментом (одним запросом на каждую, а не на каждый инструмент)
     private const RELATIONS = ['user', 'roles', 'categories', 'tags', 'images', 'reviewer'];
 
+    // Правила для фильтров списка (общие со списком в админке)
+    public const FILTER_RULES = [
+        'role' => ['nullable', 'string', 'max:50'],
+        'category' => ['nullable', 'integer'],
+        'name' => ['nullable', 'string', 'max:255'],
+        'tag' => ['nullable', 'string', 'max:50'],
+    ];
+
     // GET /api/tools?role=qa&category=2&name=cur&tag=ide — список с фильтрами (любой фильтр можно не указывать).
     // В общем списке только одобренные. ?mine=1 — свои инструменты в любом статусе (для профиля)
     public function index(Request $request)
     {
-        $tools = Tool::with(self::RELATIONS)
+        // Фильтры — только строки и числа: список (?name[]=…) вместо строки — 422, а не ошибка 500
+        $request->validate(self::FILTER_RULES + ['mine' => ['nullable', 'boolean']]);
+
+        $tools = $this->withFeedback(Tool::with(self::RELATIONS), $request)
             ->when(
                 $request->boolean('mine'),
                 fn ($q) => $q->where('user_id', $request->user()->id),
@@ -52,7 +63,10 @@ class ToolController extends Controller
             404,
         );
 
-        return new ToolResource($tool->load(self::RELATIONS));
+        $tool->load(self::RELATIONS)->loadAvg('ratings', 'stars')->loadCount(['ratings', 'comments'])
+            ->load(['ratings' => fn ($q) => $q->where('user_id', $user->id)]);
+
+        return new ToolResource($tool);
     }
 
     // POST /api/tools — добавить инструмент (автор — тот, кто вошёл)
@@ -106,6 +120,14 @@ class ToolController extends Controller
         Audit::log('tool.deleted', "Удалил инструмент «{$tool->name}»", $tool);
 
         return response()->noContent();
+    }
+
+    // Средняя оценка, число оценок и комментариев, оценка того, кто смотрит — одним запросом на список
+    private function withFeedback($query, Request $request)
+    {
+        return $query->withAvg('ratings', 'stars')
+            ->withCount(['ratings', 'comments'])
+            ->with(['ratings' => fn ($q) => $q->where('user_id', $request->user()->id)]);
     }
 
     // Записать связи инструмента: роли, категории, теги.
