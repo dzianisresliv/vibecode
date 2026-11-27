@@ -3,7 +3,6 @@
 // Нет в таблице → раздел доступен любому вошедшему.
 export const ROUTE_ROLES: Record<string, string[]> = {
   "/dashboard/admin": ["owner"],
-  "/dashboard/users": ["owner"],
 };
 
 // Можно ли роли открыть адрес

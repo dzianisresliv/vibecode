@@ -60,9 +60,9 @@ class ToolController extends Controller
     {
         // transaction: инструмент и все его связи сохраняются вместе — или ничего, если где-то ошибка
         $tool = DB::transaction(function () use ($request) {
-            // Новый инструмент всегда ждёт проверки Owner (статус pending)
+            // Новый инструмент всегда ждёт проверки Owner: статус pending ставит база
+            // (значение по умолчанию в миграции), а status нет в $fillable — подменить его из формы нельзя
             $tool = $request->user()->tools()->create($request->validated());
-            $tool->status = Tool::PENDING;
             $this->syncLinks($tool, $request);
 
             return $tool;

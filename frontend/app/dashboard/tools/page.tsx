@@ -4,14 +4,13 @@ import { getCategories, getRoles, getTags, getTools, type ToolFilters } from "@/
 import { getCurrentUser } from "@/lib/auth";
 import { PageHeader } from "../page-header";
 import { ToolCard } from "./tool-card";
+import { first, inputClass } from "../form-utils";
 
 // Страница «AI-инструменты»: http://localhost:3000/dashboard/tools
 // Список с фильтрами по роли, категории, названию и тегу (урок День 7).
 // Фильтры живут в адресе: /dashboard/tools?role=qa&tag=ide — такую ссылку можно отправить коллеге.
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
-
-const inputClass = "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base sm:text-sm";
 
 export default function ToolsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -30,10 +29,6 @@ export default function ToolsPage({ searchParams }: { searchParams: SearchParams
 }
 
 // Из адреса берём только строки: ?tag=a&tag=b превратится в первую «a»
-function first(value: string | string[] | undefined): string {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
-}
-
 async function ToolsWithFilters({ searchParams }: { searchParams: SearchParams }) {
   await getCurrentUser(); // не вошёл → на /login
   const params = await searchParams;
@@ -52,7 +47,6 @@ async function ToolsWithFilters({ searchParams }: { searchParams: SearchParams }
     getTags(),
     getTools(filters),
   ]);
-
 
   return (
     <>

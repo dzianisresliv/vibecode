@@ -25,7 +25,6 @@ const MENU: MenuConfig = [
     items: [
       { href: "/dashboard/admin/tools", label: "Модерация инструментов", icon: "✓" },
       { href: "/dashboard/admin/activity", label: "Журнал активности", icon: "≡" },
-      { href: "/dashboard/users", label: "Пользователи и роли", icon: "⚙" },
     ],
   },
 ];

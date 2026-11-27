@@ -4,10 +4,9 @@
 import { useActionState } from "react";
 import { createTool, type ToolFormState } from "@/app/actions/tools";
 import type { Category, Role } from "@/lib/api";
+import { inputClass } from "../../form-utils";
 
 const initialState: ToolFormState = { attempt: 0, error: null, fieldErrors: {}, values: {} };
-
-const inputClass = "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base sm:text-sm";
 
 export function ToolForm({ roles, categories }: { roles: Role[]; categories: Category[] }) {
   const [state, formAction, pending] = useActionState(createTool, initialState);

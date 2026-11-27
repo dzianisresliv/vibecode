@@ -49,7 +49,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 }
 
 // Второй шаг входа: код из Google Authenticator + пропуск из cookie → токен
-export async function loginWithCode(_prev: LoginState, formData: FormData): Promise<LoginState> {
+async function loginWithCode(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const jar = await cookies();
   const challenge = jar.get(CHALLENGE_COOKIE)?.value;
   if (!challenge) {

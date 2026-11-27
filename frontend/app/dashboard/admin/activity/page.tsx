@@ -3,13 +3,12 @@ import { Suspense } from "react";
 import { getActivity, type ActivityEntry } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { PageHeader } from "../../page-header";
+import { first, inputClass } from "../../form-utils";
 
 // Журнал активности: http://localhost:3000/dashboard/admin/activity
 // Только Owner: кто, что и когда сделал. Фильтры по пользователю и действию, по 50 записей на страницу
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
-
-const inputClass = "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base sm:text-sm";
 
 export default function ActivityPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -20,10 +19,6 @@ export default function ActivityPage({ searchParams }: { searchParams: SearchPar
       </Suspense>
     </main>
   );
-}
-
-function first(value: string | string[] | undefined): string {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
 // Цвет метки действия: ошибки входа — красным, остальное — подсветкой палитры

@@ -11,6 +11,11 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get(TOKEN_COOKIE)?.value;
   const role = request.cookies.get(ROLE_COOKIE)?.value;
 
+  // Стартовая страница: вошёл → кабинет, не вошёл → вход
+  if (pathname === "/") {
+    return NextResponse.redirect(new URL(token ? "/dashboard" : "/login", request.url));
+  }
+
   // Кабинет без входа → страница входа
   if (pathname.startsWith("/dashboard") && !token) {
     return NextResponse.redirect(new URL("/login", request.url));
@@ -25,8 +30,8 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-// Где запускать proxy: только кабинет. Картинки, стили, скрипты и /login сюда не попадают.
+// Где запускать proxy: стартовая страница и кабинет. Картинки, стили, скрипты и /login сюда не попадают.
 // (Правило «вошёл → с /login в кабинет» не ставим: с просроченным токеном вышла бы петля /login ↔ /dashboard)
 export const config = {
-  matcher: ["/dashboard/:path*"],
+  matcher: ["/", "/dashboard/:path*"],
 };

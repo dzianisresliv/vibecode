@@ -6,13 +6,13 @@ import { getAdminTools, getCategories, getRoles, getStats, STATUS_LABELS, type T
 import { getCurrentUser } from "@/lib/auth";
 import { PageHeader } from "../../page-header";
 import { ToolCard } from "../../tools/tool-card";
+import { first, inputClass } from "../../form-utils";
 
 // Админка «Модерация инструментов»: http://localhost:3000/dashboard/admin/tools
 // Только Owner: все инструменты в любом статусе, фильтры по статусу, категории, роли, кнопки «Одобрить» / «Отклонить»
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
-const inputClass = "w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-base sm:text-sm";
 const STATUSES: ToolStatus[] = ["pending", "approved", "rejected"];
 
 export default function AdminToolsPage({ searchParams }: { searchParams: SearchParams }) {
@@ -24,10 +24,6 @@ export default function AdminToolsPage({ searchParams }: { searchParams: SearchP
       </Suspense>
     </main>
   );
-}
-
-function first(value: string | string[] | undefined): string {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
 async function AdminTools({ searchParams }: { searchParams: SearchParams }) {
