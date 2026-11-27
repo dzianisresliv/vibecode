@@ -14,7 +14,9 @@ class Tool extends Model
 {
     // Статусы модерации
     public const PENDING = 'pending';
+
     public const APPROVED = 'approved';
+
     public const REJECTED = 'rejected';
 
     protected function casts(): array

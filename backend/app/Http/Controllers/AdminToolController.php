@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Audit;
 use App\Http\Resources\ToolResource;
 use App\Models\Tool;
+use App\Services\Audit;
 use App\Services\ToolStats;
 use Illuminate\Http\Request;
 

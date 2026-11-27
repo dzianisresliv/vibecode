@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\Cache;
 class ToolStats
 {
     private const CATEGORIES_KEY = 'categories:with-counts';
+
     private const COUNTS_KEY = 'tools:counts';
+
     private const TTL = 600; // секунд; страховка, если сброс где-то забыли
 
     // Все категории + сколько в каждой одобренных инструментов

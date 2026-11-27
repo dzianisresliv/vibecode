@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Audit;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\Audit;
 use App\Services\TwoFactor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;

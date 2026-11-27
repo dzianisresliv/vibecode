@@ -4,9 +4,9 @@ use App\Http\Controllers\AdminActivityController;
 use App\Http\Controllers\AdminToolController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LookupController;
+use App\Http\Controllers\ToolController;
 use App\Http\Controllers\ToolImageController;
 use App\Http\Controllers\TwoFactorController;
-use App\Http\Controllers\ToolController;
 use Illuminate\Support\Facades\Route;
 
 // Проверка связи: Next.js запрашивает этот адрес и показывает ответ
@@ -16,7 +16,7 @@ Route::get('/ping', function () {
         'message' => 'Привет от Laravel!',
         'time' => now()->toDateTimeString(),
     ], 200, [], JSON_UNESCAPED_UNICODE);
-});
+})->middleware('throttle:60,1'); // открыт без входа — поэтому не больше 60 запросов в минуту
 
 // Вход. throttle:5,1 — не больше 5 попыток в минуту (защита от подбора пароля)
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');

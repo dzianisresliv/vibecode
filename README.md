@@ -137,7 +137,7 @@ curl -X POST http://localhost:8000/api/tools \
   своей роли — на главную с сообщением «Нет доступа». Какие разделы каким ролям доступны — в
   `frontend/lib/access.ts`, меню — в `frontend/app/dashboard/menu.ts`.
 - Вход: не больше 5 попыток в минуту, одинаковая ошибка и одинаковое время ответа для неверного email и
-  неверного пароля. Остальные адреса API — не больше 120 запросов в минуту.
+  неверного пароля. Остальные адреса API — не больше 120 запросов в минуту, `/api/ping` — не больше 60.
 
 ## Безопасность
 
@@ -151,6 +151,11 @@ curl -X POST http://localhost:8000/api/tools \
 - Секрет 2FA хранится в базе зашифрованным ключом `APP_KEY`.
 - Проверка библиотек на известные уязвимости: `docker compose exec backend composer audit` и `npm audit`
   в папке `frontend`.
+
+## AI-агенты
+
+Правила для AI-агентов — `AGENTS.md` (корень, `backend`, `frontend`). Как запустить агента и стартовые
+промпты — [docs/ai-agents.md](docs/ai-agents.md).
 
 ## Структура проекта
 
@@ -169,4 +174,6 @@ frontend/           Next.js
   proxy.ts                проверка входа и роли до открытия страницы
 docker/             Dockerfile для PHP, настройки Nginx и лимиты загрузки
 docker-compose.yml  mysql, redis, backend, nginx (пароли — из .env)
+docs/               документация для AI-агентов и стартовые промпты
+AGENTS.md           правила для AI-агентов
 ```

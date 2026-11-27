@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Audit;
 use App\Http\Resources\ToolResource;
 use App\Models\Tool;
 use App\Models\ToolImage;
+use App\Services\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
