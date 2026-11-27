@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* Палитра «Индиго» (День 8). Цвета заданы один раз здесь, в компонентах — только их имена:
+   bg-surface, text-muted, bg-primary… Тёмная тема меняет значения, классы в компонентах те же.
+   Контраст текста к фону везде не ниже 4.5 (норма доступности WCAG AA). */
+:root {
+  --background: #f8fafc;      /* фон страницы */
+  --foreground: #0f172a;      /* основной текст */
+  --surface: #ffffff;         /* карточки, меню, поля ввода */
+  --muted: #475569;           /* второстепенный текст */
+  --line: #e2e8f0;            /* рамки и разделители */
+  --line-strong: #cbd5e1;     /* рамки полей ввода — заметнее */
+  --primary: #4f46e5;         /* главные кнопки и ссылки */
+  --primary-hover: #4338ca;
+  --on-primary: #ffffff;      /* текст на главной кнопке */
+  --accent: #eef2ff;          /* подсветка: активный пункт меню, теги */
+  --accent-fg: #3730a3;       /* текст на подсветке */
+  --danger: #b91c1c;          /* ошибки */
+  --success-bg: #ecfdf5;      /* сообщение «готово» */
+  --success-fg: #065f46;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b1020;
+    --foreground: #e2e8f0;
+    --surface: #121a2e;
+    --muted: #94a3b8;
+    --line: #24304a;
+    --line-strong: #334155;
+    --primary: #818cf8;
+    --primary-hover: #a5b4fc;
+    --on-primary: #0b1020;
+    --accent: #1e1b4b;
+    --accent-fg: #c7d2fe;
+    --danger: #fca5a5;
+    --success-bg: #052e1f;
+    --success-fg: #a7f3d0;
+  }
+}
+
+/* Делаем переменные классами Tailwind: --color-primary → bg-primary, text-primary, border-primary */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-success-bg: var(--success-bg);
+  --color-success-fg: var(--success-fg);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Доступность (День 8, шаг 5) */
+
+/* Рамка фокуса: видно, где ты, когда ходишь по сайту клавишей Tab. Мышью клик рамку не рисует (focus-visible) */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Подсказки в пустых полях — тем же серым, что второстепенный текст: контраст 4.5+, а не бледный по умолчанию */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Кто попросил систему «уменьшить движение» — без анимаций */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* <main> получает фокус от ссылки-пропуска — рамка вокруг всей страницы не нужна */
+main:focus {
+  outline: none;
+}
+
+/* Появление toast: выезжает снизу и проявляется */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

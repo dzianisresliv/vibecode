@@ -1,0 +1,51 @@
+services:
+  # База данных
+  mysql:
+    image: mysql:8.4
+    # Пароли не храним в репозитории: они берутся из файла .env рядом с этим файлом
+    environment:
+      MYSQL_DATABASE: ai_tools
+      MYSQL_USER: ai_tools
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Задай DB_PASSWORD в файле .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Задай DB_ROOT_PASSWORD в файле .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 20
+
+  # Кеш: Redis держит данные в памяти — отвечает быстрее, чем запрос к MySQL.
+  # Порт наружу не открываем: к Redis ходит только Laravel внутри сети Docker (по имени redis)
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  # Laravel (PHP)
+  backend:
+    build: ./docker/php
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Веб-сервер перед Laravel: http://localhost:8000
+  nginx:
+    image: nginx:alpine
+    # 127.0.0.1 — открыт только на этом компьютере, из локальной сети (Wi-Fi) недоступен
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - backend
+
+volumes:
+  mysql-data:

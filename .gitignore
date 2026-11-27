@@ -1,0 +1,15 @@
+# Зависимости и сборка
+backend/vendor/
+frontend/node_modules/
+frontend/.next/
+*.tsbuildinfo
+
+# Настройки с паролями (образцы .env.example — в репозитории)
+.env
+.env.local
+
+# Личные заметки и настройки Claude Code
+.claude/
+
+# macOS
+.DS_Store
