@@ -8,6 +8,7 @@ import { getCurrentUser, type User } from "@/lib/auth";
 import { first } from "../../form-utils";
 import { CommentForm } from "./comment-form";
 import { DeleteToolButton } from "./delete-tool-button";
+import { RejectionReason } from "../tool-card";
 
 // Страница инструмента: http://localhost:3000/dashboard/tools/5
 // Всё об инструменте + рейтинг 1–5 и комментарии (бонус Дня 10)
@@ -71,6 +72,12 @@ async function ToolDetails({ params, searchParams }: { params: Params; searchPar
               </span>
             )}
           </div>
+          {tool.status === "rejected" && tool.rejection_reason && (
+            <div className="flex flex-col gap-1">
+              <RejectionReason reason={tool.rejection_reason} />
+              {canEdit && <p className="text-sm text-muted">Исправь инструмент — после сохранения он снова уйдёт на проверку.</p>}
+            </div>
+          )}
           <RatingSummary tool={tool} />
           {canEdit && (
             <div className="flex flex-wrap gap-2">

@@ -51,6 +51,7 @@ export function ToolCard({ tool, footer }: { tool: Tool; footer?: React.ReactNod
             {STATUS_LABELS[tool.status]}
           </span>
         )}
+        {tool.status === "rejected" && tool.rejection_reason && <RejectionReason reason={tool.rejection_reason} />}
 
         {/* Рейтинг есть только у одобренных: «★ 4,3 (12) · 3 комм.» */}
         {tool.status === "approved" && tool.rating_count !== null && (
@@ -105,5 +106,15 @@ export function ToolCard({ tool, footer }: { tool: Tool; footer?: React.ReactNod
         {footer && <div className="border-t border-line pt-3">{footer}</div>}
       </div>
     </li>
+  );
+}
+
+// Причина отказа — видят автор и Owner; исправленный автором инструмент уходит на проверку, причина убирается
+export function RejectionReason({ reason }: { reason: string }) {
+  return (
+    <p className="rounded-lg border border-danger/40 px-3 py-2 text-sm whitespace-pre-wrap break-words">
+      <span className="font-medium text-danger">Причина отказа: </span>
+      {reason}
+    </p>
   );
 }

@@ -29,6 +29,8 @@ class ToolResource extends JsonResource
             'status' => $this->status,                                  // pending | approved | rejected
             'reviewed_by' => $this->reviewer ? ['id' => $this->reviewer->id, 'name' => $this->reviewer->name] : null,
             'reviewed_at' => $this->reviewed_at?->toDateTimeString(),
+            // Причина отказа. Отклонённый инструмент видят только автор и Owner (см. ToolController::show)
+            'rejection_reason' => $this->status === 'rejected' ? $this->rejection_reason : null,
             'created_at' => $this->created_at?->toDateTimeString(),
             // Рейтинг и комментарии (есть в списке и на странице инструмента; в админке — null)
             'rating_avg' => $this->ratings_avg_stars !== null ? round((float) $this->ratings_avg_stars, 1) : null,

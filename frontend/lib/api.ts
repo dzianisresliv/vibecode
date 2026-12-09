@@ -18,6 +18,7 @@ export type Tool = {
   images: { id: number; url: string }[];
   status: ToolStatus;                                // модерация: ждёт / одобрен / отклонён
   reviewed_by: { id: number; name: string } | null; // кто проверил
+  rejection_reason: string | null;                   // причина отказа (видят автор и Owner)
   documentation_url: string | null;
   documentation: string | null;
   usage: string | null;

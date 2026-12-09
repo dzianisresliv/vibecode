@@ -35,7 +35,8 @@ class Tool extends Model
     public function sendBackToReviewIfNeeded(User $editor): void
     {
         if ($editor->role->slug !== 'owner') {
-            $this->forceFill(['status' => self::PENDING, 'reviewed_by' => null, 'reviewed_at' => null])->save();
+            // Причину прошлого отказа убираем: автор исправил, Owner смотрит заново
+            $this->forceFill(['status' => self::PENDING, 'reviewed_by' => null, 'reviewed_at' => null, 'rejection_reason' => null])->save();
         }
     }
 

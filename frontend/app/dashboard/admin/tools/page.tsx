@@ -56,7 +56,8 @@ async function AdminTools({ searchParams }: { searchParams: SearchParams }) {
   // Адрес с текущими фильтрами — после «Одобрить» вернёмся сюда же
   const back = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
   const reviewed = first(params.reviewed);
-  const ok = first(params.result) === "ok";
+  const result = first(params.result);
+  const ok = result === "ok";
 
   return (
     <>
@@ -66,7 +67,13 @@ async function AdminTools({ searchParams }: { searchParams: SearchParams }) {
           variant={ok ? "success" : "warning"}
           clearParams={["reviewed", "result"]}
           message={
-            !ok ? "Не получилось сохранить решение. Попробуй ещё раз." : reviewed === "approve" ? "Инструмент одобрен." : "Инструмент отклонён."
+            result === "no_reason"
+              ? "Напиши причину отказа (до 1000 символов) — её увидит автор."
+              : !ok
+                ? "Не получилось сохранить решение. Попробуй ещё раз."
+                : reviewed === "approve"
+                  ? "Инструмент одобрен."
+                  : "Инструмент отклонён. Автор увидит причину."
           }
         />
       )}
@@ -138,38 +145,56 @@ async function AdminTools({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-// Кнопки решения под карточкой. Уже одобренный можно отклонить и наоборот — решение не окончательное
+// Кнопки решения под карточкой. Уже одобренный можно отклонить и наоборот — решение не окончательное.
+// «Отклонить…» раскрывает поле причины (details — раскрывающийся блок без JavaScript)
 function ReviewButtons({ tool, back }: { tool: Tool; back: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {tool.status === "approved" && <span className="text-xs text-muted">Одобрил: {tool.reviewed_by?.name ?? "—"}</span>}
-      {tool.status === "rejected" && <span className="text-xs text-danger">Отклонил: {tool.reviewed_by?.name ?? "—"}</span>}
-      <form action={reviewTool} className="ml-auto flex gap-2">
-        <input type="hidden" name="id" value={tool.id} />
-        <input type="hidden" name="back" value={back} />
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {tool.status === "approved" && <span className="text-xs text-muted">Одобрил: {tool.reviewed_by?.name ?? "—"}</span>}
+        {tool.status === "rejected" && <span className="text-xs text-danger">Отклонил: {tool.reviewed_by?.name ?? "—"}</span>}
         {tool.status !== "approved" && (
-          <button
-            type="submit"
-            name="decision"
-            value="approve"
-            aria-label={`Одобрить ${tool.name}`}
-            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover"
-          >
-            Одобрить
-          </button>
+          <form action={reviewTool} className="ml-auto">
+            <input type="hidden" name="id" value={tool.id} />
+            <input type="hidden" name="back" value={back} />
+            <button
+              type="submit"
+              name="decision"
+              value="approve"
+              aria-label={`Одобрить ${tool.name}`}
+              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover"
+            >
+              Одобрить
+            </button>
+          </form>
         )}
-        {tool.status !== "rejected" && (
-          <button
-            type="submit"
-            name="decision"
-            value="reject"
+      </div>
+      {tool.status !== "rejected" && (
+        <details className="group">
+          <summary
             aria-label={`Отклонить ${tool.name}`}
-            className="rounded-lg border border-danger px-3 py-1.5 text-sm font-medium text-danger hover:bg-accent"
+            className="w-fit cursor-pointer rounded-lg border border-danger px-3 py-1.5 text-sm font-medium text-danger hover:bg-accent"
           >
-            Отклонить
-          </button>
-        )}
-      </form>
+            Отклонить…
+          </summary>
+          <form action={reviewTool} className="mt-2 flex flex-col gap-2">
+            <input type="hidden" name="id" value={tool.id} />
+            <input type="hidden" name="back" value={back} />
+            <label className="flex flex-col gap-1">
+              <span className="text-sm">Причина отказа * (её увидит автор)</span>
+              <textarea name="reason" required maxLength={1000} rows={3} className={inputClass} />
+            </label>
+            <button
+              type="submit"
+              name="decision"
+              value="reject"
+              className="self-start rounded-lg border border-danger px-3 py-1.5 text-sm font-medium text-danger hover:bg-accent"
+            >
+              Отклонить с причиной
+            </button>
+          </form>
+        </details>
+      )}
     </div>
   );
 }
