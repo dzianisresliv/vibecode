@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { deleteComment, rateTool } from "@/app/actions/feedback";
+import { Markdown } from "@/app/components/markdown";
 import { Toast } from "@/app/components/toast";
 import { getComments, getTool, STATUS_LABELS, type Tool } from "@/lib/api";
 import { getCurrentUser, type User } from "@/lib/auth";
@@ -117,7 +118,12 @@ async function ToolDetails({ params, searchParams }: { params: Params; searchPar
         <TextBlock title="Описание" text={tool.description} />
         <TextBlock title="Как используется" text={tool.usage} />
         <TextBlock title="Реальные примеры" text={tool.examples} />
-        <TextBlock title="Документация" text={tool.documentation} />
+        {tool.documentation && (
+          <section className="flex flex-col gap-1">
+            <h2 className="text-sm font-semibold text-muted">Документация</h2>
+            <Markdown text={tool.documentation} />
+          </section>
+        )}
 
         <div className="flex flex-wrap gap-4 text-sm">
           <ExternalLink href={tool.url} label="Открыть сайт" />
