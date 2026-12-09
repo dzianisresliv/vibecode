@@ -3,6 +3,7 @@
 
 import { useFormStatus } from "react-dom";
 import { resetUserTwoFactor } from "@/app/actions/users";
+import { useHydrated } from "@/app/components/use-hydrated";
 
 export function ResetTwoFactorButton({ userId, email }: { userId: number; email: string }) {
   return (
@@ -21,10 +22,11 @@ export function ResetTwoFactorButton({ userId, email }: { userId: number; email:
 
 function SubmitButton({ email }: { email: string }) {
   const { pending } = useFormStatus();
+  const hydrated = useHydrated(); // до загрузки страницы кнопка неактивна — без подтверждения не сбросить
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || !hydrated}
       aria-label={`Сбросить 2FA ${email}`}
       className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
     >

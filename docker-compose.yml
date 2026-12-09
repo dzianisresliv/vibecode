@@ -47,5 +47,26 @@ services:
     depends_on:
       - backend
 
+  # Next.js (сайт): http://localhost:3000
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/node/Dockerfile
+    environment:
+      # Next.js ходит в Laravel изнутри сети Docker — по имени сервиса nginx, а не через localhost:8000
+      API_URL: http://nginx
+      # Опрашивать файлы: события изменения файлов с Mac в контейнер не доходят
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+      # Свои node_modules и .next внутри контейнера (Linux) — папки с Mac их не перекрывают
+      - /app/node_modules
+      - /app/.next
+    # 127.0.0.1 — открыт только на этом компьютере, из локальной сети (Wi-Fi) недоступен
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - nginx
+
 volumes:
   mysql-data:

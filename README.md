@@ -12,8 +12,8 @@ AI-инструментами: добавляют их, ищут по роли, 
 
 Нужно на компьютере:
 
-- Docker с `docker compose` (Docker Desktop или Colima). PHP и MySQL ставить не нужно — они в контейнерах.
-- Node.js 20.9 или новее (проверено на 22).
+- Docker с `docker compose` (Docker Desktop или Colima, памяти для Docker — от 3 ГБ). PHP, MySQL и Node.js
+  ставить не нужно — всё в контейнерах.
 - Свободные порты 8000 (Laravel) и 3000 (Next.js).
 
 Скачать проект:
@@ -28,7 +28,6 @@ cd ai-tools
 ```bash
 cp .env.example .env
 cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
 ```
 
 Придумать пароли базы и вписать их:
@@ -40,9 +39,14 @@ cp frontend/.env.example frontend/.env.local
 
 ## Запуск с Docker
 
-Docker поднимает 4 контейнера: `mysql`, `redis`, `backend` (PHP-FPM) и `nginx` (отдаёт Laravel на
-http://localhost:8000). Порты 8000 и 3000 открыты только на этом компьютере, из локальной сети они недоступны. Next.js запускается на компьютере, не в Docker: в контейнере на macOS он не видел
-новые файлы, и официальная документация Next.js 16 тоже советует dev-режим без Docker.
+Docker поднимает 5 контейнеров: `mysql`, `redis`, `backend` (PHP-FPM), `nginx` (отдаёт Laravel на
+http://localhost:8000) и `frontend` (Next.js на http://localhost:3000). Порты 8000 и 3000 открыты только на
+этом компьютере, из локальной сети они недоступны.
+
+Next.js в контейнере работает в режиме разработки: `next dev --webpack` с `WATCHPACK_POLLING=true`. На macOS
+события об изменении файлов из папки компьютера не доходят в контейнер, поэтому webpack сам раз в
+несколько секунд проверяет файлы — правка видна в браузере через 2–5 секунд. Зависимости npm ставятся внутри
+образа (`docker/node/Dockerfile`), папка `node_modules` с компьютера не используется.
 
 Первый запуск:
 
@@ -52,9 +56,6 @@ docker compose exec backend composer install
 docker compose exec backend php artisan key:generate
 docker compose exec backend php artisan migrate --seed
 docker compose exec backend php artisan storage:link
-cd frontend
-npm install
-npm run dev
 ```
 
 - `migrate --seed` создаёт таблицы, 6 ролей и тестовых пользователей.
@@ -66,10 +67,19 @@ npm run dev
 
 ```bash
 docker compose up -d
-cd frontend && npm run dev
 ```
 
-Остановить: `Ctrl+C` в окне Next.js, затем `docker compose down` (данные базы сохраняются).
+Остановить: `docker compose down` (данные базы сохраняются). Логи Next.js: `docker compose logs -f frontend`.
+
+После изменения `frontend/package.json` (новая зависимость) пересобрать образ:
+
+```bash
+docker compose up -d --build --renew-anon-volumes frontend
+```
+
+Без Docker (по желанию, быстрее на macOS): `cp frontend/.env.example frontend/.env.local`, затем
+`cd frontend && npm install && npm run dev` — перед этим остановить контейнер `docker compose stop frontend`,
+иначе порт 3000 занят.
 
 Проверить, что Laravel отвечает: http://localhost:8000/api/ping.
 
@@ -214,8 +224,8 @@ frontend/           Next.js
   app/actions/            Server Actions — запросы к Laravel с сервера Next.js
   lib/                    вход, запросы к API, права по ролям
   proxy.ts                проверка входа и роли до открытия страницы
-docker/             Dockerfile для PHP, настройки Nginx и лимиты загрузки
-docker-compose.yml  mysql, redis, backend, nginx (пароли — из .env)
+docker/             Dockerfile для PHP и Next.js, настройки Nginx и лимиты загрузки
+docker-compose.yml  mysql, redis, backend, nginx, frontend (пароли — из .env)
 docs/               документация для AI-агентов и стартовые промпты
 AGENTS.md           правила для AI-агентов
 ```
