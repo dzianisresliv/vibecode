@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Role;
 use App\Models\Tool;
 use App\Models\User;
@@ -14,7 +15,17 @@ class ToolManageTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const CHANGES = ['name' => 'Новое имя', 'url' => 'https://example.com/new', 'description' => 'Новое описание'];
+    // Правильные поля инструмента: с ролью и категорией (без них Laravel ответит 422)
+    private function changes(): array
+    {
+        return [
+            'name' => 'Новое имя',
+            'url' => 'https://example.com/new',
+            'description' => 'Новое описание',
+            'role_ids' => [Role::where('slug', 'qa')->value('id')],
+            'category_ids' => [Category::firstOrCreate(['name' => 'Тесты'])->id],
+        ];
+    }
 
     private function user(string $role, string $email): User
     {
@@ -40,7 +51,7 @@ class ToolManageTest extends TestCase
         $tool = $this->approvedTool($author);
         Sanctum::actingAs($author);
 
-        $this->putJson("/api/tools/{$tool->id}", self::CHANGES)
+        $this->putJson("/api/tools/{$tool->id}", $this->changes())
             ->assertOk()
             ->assertJsonPath('data.name', 'Новое имя')
             ->assertJsonPath('data.status', Tool::PENDING); // изменённое автором снова проверяет Owner
@@ -51,7 +62,7 @@ class ToolManageTest extends TestCase
         $tool = $this->approvedTool($this->user('backend', 'author@test.local'));
         Sanctum::actingAs($this->user('owner', 'owner@test.local'));
 
-        $this->putJson("/api/tools/{$tool->id}", self::CHANGES)
+        $this->putJson("/api/tools/{$tool->id}", $this->changes())
             ->assertOk()
             ->assertJsonPath('data.status', Tool::APPROVED);
     }
@@ -61,7 +72,7 @@ class ToolManageTest extends TestCase
         $tool = $this->approvedTool($this->user('backend', 'author@test.local'));
         Sanctum::actingAs($this->user('qa', 'qa@test.local'));
 
-        $this->putJson("/api/tools/{$tool->id}", self::CHANGES)->assertForbidden();
+        $this->putJson("/api/tools/{$tool->id}", $this->changes())->assertForbidden();
         $this->deleteJson("/api/tools/{$tool->id}")->assertForbidden();
 
         $this->assertDatabaseHas('tools', ['id' => $tool->id, 'name' => 'Test']); // ничего не поменялось
@@ -81,5 +92,26 @@ class ToolManageTest extends TestCase
 
         $this->assertDatabaseMissing('tools', ['id' => $first->id]);
         $this->assertDatabaseMissing('tools', ['id' => $second->id]);
+    }
+
+    public function test_role_and_category_are_required(): void
+    {
+        $author = $this->user('backend', 'author@test.local');
+        Sanctum::actingAs($author);
+        $base = $this->changes();
+
+        // Без ролей и категорий — и при добавлении, и при изменении
+        $empty = array_merge($base, ['role_ids' => [], 'category_ids' => []]);
+        $this->postJson('/api/tools', $empty)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['role_ids', 'category_ids'])
+            ->assertJsonPath('errors.role_ids.0', 'Отметь хотя бы одну роль.');
+        $tool = $this->approvedTool($author);
+        $this->putJson("/api/tools/{$tool->id}", array_diff_key($base, ['category_ids' => 1]))
+            ->assertUnprocessable()->assertJsonValidationErrors('category_ids');
+
+        // С ролью и категорией — сохраняется
+        $this->postJson('/api/tools', $base)->assertCreated()
+            ->assertJsonCount(1, 'data.roles')->assertJsonCount(1, 'data.categories');
     }
 }

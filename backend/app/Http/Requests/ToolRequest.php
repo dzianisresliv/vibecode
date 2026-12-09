@@ -24,12 +24,24 @@ class ToolRequest extends FormRequest
             'description' => ['required', 'string', 'max:5000'],                  // Описание — обязательно
             'usage' => ['nullable', 'string', 'max:10000'],                        // Как используется
             'examples' => ['nullable', 'string', 'max:10000'],                     // Реальные примеры
-            'role_ids' => ['nullable', 'array', 'max:20'],                      // Роли — список номеров (чекбоксы)
+            // Роли и категории — обязательно хотя бы по одной, иначе инструмент не найдётся фильтрами
+            'role_ids' => ['required', 'array', 'min:1', 'max:20'],             // Роли — список номеров (чекбоксы)
             'role_ids.*' => ['integer', 'exists:roles,id'],           // каждый номер — существующая роль
-            'category_ids' => ['nullable', 'array', 'max:20'],                  // Категории — список номеров
+            'category_ids' => ['required', 'array', 'min:1', 'max:20'],         // Категории — список номеров
             'category_ids.*' => ['integer', 'exists:categories,id'],
             'tags' => ['nullable', 'array', 'max:20'],                          // Теги — список слов
             'tags.*' => ['string', 'max:50'],
+        ];
+    }
+
+    // Сообщения по-русски для обязательных ролей и категорий (перевода Laravel в проекте нет)
+    public function messages(): array
+    {
+        return [
+            'role_ids.required' => 'Отметь хотя бы одну роль.',
+            'role_ids.min' => 'Отметь хотя бы одну роль.',
+            'category_ids.required' => 'Отметь хотя бы одну категорию или впиши новую.',
+            'category_ids.min' => 'Отметь хотя бы одну категорию или впиши новую.',
         ];
     }
 }

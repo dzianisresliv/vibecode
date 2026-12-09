@@ -82,7 +82,7 @@ export function ToolForm({
       <Section title="Для кого и о чём">
         {/* Роли — чекбоксы (урок: «чрез чекбокс или multiselect») */}
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Рекомендуемые роли</legend>
+          <legend className="mb-1 text-sm font-medium">Рекомендуемые роли * (хотя бы одна)</legend>
           <div className="flex flex-wrap gap-4">
             {roles.map((role) => (
               <label key={role.id} className="flex items-center gap-2 text-sm">
@@ -96,7 +96,7 @@ export function ToolForm({
 
         {/* Категории — выбрать из существующих или вписать новую */}
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Категория</legend>
+          <legend className="mb-1 text-sm font-medium">Категория * (отметь или впиши новую)</legend>
           {categories.length > 0 ? (
             <div className="flex flex-wrap gap-4">
               {categories.map((category) => (
@@ -109,8 +109,9 @@ export function ToolForm({
           ) : (
             <p className="text-sm text-muted">Категорий пока нет — впиши первую ниже.</p>
           )}
-          <input name="new_category" placeholder="Новая категория" defaultValue={v.new_category as string} className={inputClass} />
+          <input name="new_category" placeholder="Новая категория" aria-label="Новая категория" defaultValue={v.new_category as string} className={inputClass} />
           {err.new_category && <ErrorText>{err.new_category}</ErrorText>}
+          {err.category_ids && <ErrorText>{err.category_ids}</ErrorText>}
         </fieldset>
 
         <Field label="Теги (через запятую)" error={err.tags}>

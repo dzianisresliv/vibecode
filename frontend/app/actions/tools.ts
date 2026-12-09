@@ -62,6 +62,13 @@ export async function saveTool(prev: ToolFormState, formData: FormData): Promise
     },
   });
 
+  // 0. Хотя бы одна роль и одна категория (отмеченная или новая). Окончательно проверяет Laravel,
+  // здесь — чтобы не создать новую категорию зря, если форма всё равно не пройдёт
+  const required: Record<string, string> = {};
+  if (roleIds.length === 0) required.role_ids = "Отметь хотя бы одну роль.";
+  if (categoryIds.length === 0 && !newCategory) required.category_ids = "Отметь хотя бы одну категорию или впиши новую.";
+  if (Object.keys(required).length > 0) return fail("Проверь поля, отмеченные красным.", required);
+
   // 1. Новая категория (если вписали) — сначала создаём её в Laravel
   if (newCategory) {
     const res = await api("/categories", {
