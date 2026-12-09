@@ -1,15 +1,42 @@
 "use client";
-// Форма добавления инструмента. Клиентский компонент: показывает ошибки и «Сохраняем…»
+// Форма инструмента — добавление и изменение. Клиентский компонент: показывает ошибки и «Сохраняем…»
+// Передан tool → форма изменения: поля заполнены его данными, есть его скриншоты.
 
 import { useActionState } from "react";
-import { createTool, type ToolFormState } from "@/app/actions/tools";
-import type { Category, Role } from "@/lib/api";
+import { saveTool, type ToolFormState } from "@/app/actions/tools";
+import type { Category, Role, Tool } from "@/lib/api";
 import { inputClass } from "../../form-utils";
 
-const initialState: ToolFormState = { attempt: 0, error: null, fieldErrors: {}, values: {} };
+const TEXT_FIELDS = ["name", "url", "documentation_url", "documentation", "description", "usage", "examples"] as const;
 
-export function ToolForm({ roles, categories }: { roles: Role[]; categories: Category[] }) {
-  const [state, formAction, pending] = useActionState(createTool, initialState);
+// Значения полей из сохранённого инструмента (для первого показа формы изменения)
+function valuesFromTool(tool: Tool): ToolFormState["values"] {
+  return {
+    ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, tool[f] ?? ""])),
+    role_ids: tool.roles.map((r) => String(r.id)),
+    category_ids: tool.categories.map((c) => String(c.id)),
+    tags: tool.tags.join(", "),
+  };
+}
+
+export function ToolForm({
+  roles,
+  categories,
+  tool,
+  backToReview = false,
+}: {
+  roles: Role[];
+  categories: Category[];
+  tool?: Tool;
+  backToReview?: boolean; // меняет автор (не Owner) → после сохранения инструмент снова на проверке
+}) {
+  const initialState: ToolFormState = {
+    attempt: 0,
+    error: null,
+    fieldErrors: {},
+    values: tool ? valuesFromTool(tool) : {},
+  };
+  const [state, formAction, pending] = useActionState(saveTool, initialState);
   const v = state.values;
   const err = state.fieldErrors;
   const checked = (field: string, id: number) =>
@@ -18,6 +45,7 @@ export function ToolForm({ roles, categories }: { roles: Role[]; categories: Cat
   return (
     // key: после неудачной отправки форма рисуется заново — с введёнными значениями и ошибками
     <form key={state.attempt} action={formAction} className="flex max-w-3xl flex-col gap-6">
+      {tool && <input type="hidden" name="tool_id" value={tool.id} />}
       <Section title="Основное">
         <Field label="Название *" error={err.name}>
           <input name="name" required defaultValue={v.name as string} className={inputClass} />
@@ -92,11 +120,40 @@ export function ToolForm({ roles, categories }: { roles: Role[]; categories: Cat
       </Section>
 
       <Section title="Скриншоты">
-        <Field label="Скриншоты (jpg, png, webp; до 5 МБ каждый, до 10 штук)" error={err.images}>
+        {tool && tool.images.length > 0 && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">Текущие скриншоты — отметь, какие удалить</legend>
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {tool.images.map((image, i) => (
+                <li key={image.id}>
+                  <label className="flex flex-col gap-1 text-sm">
+                    {/* Картинка лежит на Laravel (localhost:8000), оптимизация Next.js не нужна */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={image.url} alt={`Скриншот ${i + 1}`} className="w-full rounded-lg border border-line" />
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        name="remove_image_ids"
+                        value={image.id}
+                        defaultChecked={checked("remove_image_ids", image.id)}
+                      />
+                      Удалить
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+        )}
+        <Field label={`${tool ? "Добавить скриншоты" : "Скриншоты"} (jpg, png, webp; до 5 МБ каждый, до 10 штук)`} error={err.images}>
           <input name="images" type="file" multiple accept="image/jpeg,image/png,image/webp" className="text-sm file:mr-3 file:rounded-lg file:border file:border-line-strong file:bg-accent file:px-3 file:py-1.5 file:text-accent-fg" />
         </Field>
 
       </Section>
+
+      {backToReview && (
+        <p className="text-sm text-muted">После сохранения инструмент снова уйдёт на проверку Owner.</p>
+      )}
 
       {state.error && (
         <p role="alert" className="text-sm text-danger">

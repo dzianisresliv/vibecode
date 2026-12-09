@@ -1,5 +1,6 @@
 "use server";
-// Серверное действие формы «Добавить инструмент»: собирает поля и отправляет их в Laravel.
+// Серверные действия формы инструмента: добавить, изменить, удалить.
+// Права проверяет Laravel (менять и удалять — только автор и Owner); здесь — только отправка.
 
 import { redirect } from "next/navigation";
 import { api } from "@/lib/api";
@@ -14,7 +15,19 @@ export type ToolFormState = {
 
 const TEXT_FIELDS = ["name", "url", "documentation_url", "documentation", "description", "usage", "examples"];
 
-export async function createTool(prev: ToolFormState, formData: FormData): Promise<ToolFormState> {
+// Номер из формы — только целое положительное число, иначе в адрес API попало бы что угодно.
+// Пусто → null (новый инструмент)
+function positiveId(value: FormDataEntryValue | null): number | null {
+  if (value === null || value === "") return null;
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) throw new Error("Неверный номер");
+  return id;
+}
+
+// Добавить (нет tool_id) или изменить (есть tool_id) инструмент
+export async function saveTool(prev: ToolFormState, formData: FormData): Promise<ToolFormState> {
+  const editId = positiveId(formData.get("tool_id"));
+
   // Текстовые поля: пустую строку отправляем как null («не заполнено»)
   const text: Record<string, string | null> = {};
   for (const field of TEXT_FIELDS) {
@@ -31,6 +44,8 @@ export async function createTool(prev: ToolFormState, formData: FormData): Promi
   const newCategory = String(formData.get("new_category") ?? "").trim();
   // Пустое поле файла браузер присылает как файл размером 0 — такие пропускаем
   const images = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0);
+  // При изменении: отмеченные «Удалить» скриншоты
+  const removeImageIds = formData.getAll("remove_image_ids").map((v) => positiveId(v) as number);
 
   // Если форма не прошла — вернуть всё введённое (кроме файлов: браузер не даёт вставить их обратно)
   const fail = (error: string | null, fieldErrors: Record<string, string> = {}): ToolFormState => ({
@@ -43,6 +58,7 @@ export async function createTool(prev: ToolFormState, formData: FormData): Promi
       category_ids: categoryIds.map(String),
       tags: tagsText,
       new_category: newCategory,
+      remove_image_ids: removeImageIds.map(String),
     },
   });
 
@@ -59,9 +75,9 @@ export async function createTool(prev: ToolFormState, formData: FormData): Promi
     categoryIds.push(category.id);
   }
 
-  // 2. Сам инструмент
-  const res = await api("/tools", {
-    method: "POST",
+  // 2. Сам инструмент: POST /tools — новый, PUT /tools/{id} — изменить
+  const res = await api(editId ? `/tools/${editId}` : "/tools", {
+    method: editId ? "PUT" : "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...text, role_ids: roleIds, category_ids: categoryIds, tags }),
   });
@@ -73,21 +89,35 @@ export async function createTool(prev: ToolFormState, formData: FormData): Promi
     );
     return fail("Проверь поля, отмеченные красным.", fieldErrors);
   }
+  if (res.status === 403) return fail("Менять этот инструмент может только автор или Owner.");
   if (!res.ok) return fail("Не получилось сохранить инструмент. Попробуй ещё раз.");
   const tool = (await res.json()).data;
 
-  // 3. Скриншоты — отдельным запросом, уже к созданному инструменту
+  // 3. Скриншоты: убрать отмеченные, загрузить новые. Инструмент уже сохранён — при ошибке
+  // не возвращаем форму (повторная отправка изменила бы его второй раз), а сообщаем на следующей странице
+  let imagesFailed = false;
+  for (const imageId of removeImageIds) {
+    const delRes = await api(`/tools/${tool.id}/images/${imageId}`, { method: "DELETE" });
+    if (!delRes.ok) imagesFailed = true;
+  }
   if (images.length > 0) {
     const upload = new FormData();
     for (const image of images) upload.append("images[]", image);
     const imgRes = await api(`/tools/${tool.id}/images`, { method: "POST", body: upload });
-    if (!imgRes.ok) {
-      // Инструмент уже сохранён — не создаём его второй раз, просто сообщаем про картинки
-      redirect(`/dashboard/profile?created=${tool.id}&images=failed`);
-    }
+    if (!imgRes.ok) imagesFailed = true;
   }
 
-  // Всё сохранено — на страницу списка инструментов
-  // Новый инструмент ждёт проверки Owner — в общем списке его ещё нет, поэтому ведём в профиль
-  redirect(`/dashboard/profile?created=${tool.id}`);
+  const imagesParam = imagesFailed ? "&images=failed" : "";
+  // Изменённый — на его страницу. Новый ждёт проверки Owner, в общем списке его ещё нет — ведём в профиль
+  if (editId) redirect(`/dashboard/tools/${tool.id}?feedback=updated${imagesParam}`);
+  redirect(`/dashboard/profile?created=${tool.id}${imagesParam}`);
+}
+
+// Удалить инструмент (кнопка на его странице; подтверждение спрашивает браузер до отправки)
+export async function deleteTool(formData: FormData) {
+  const id = positiveId(formData.get("tool_id"));
+  if (!id) throw new Error("Неверный номер");
+  const res = await api(`/tools/${id}`, { method: "DELETE" });
+  if (!res.ok) redirect(`/dashboard/tools/${id}?feedback=error`);
+  redirect("/dashboard/tools?deleted=1");
 }

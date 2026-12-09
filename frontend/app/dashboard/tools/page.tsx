@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCategories, getRoles, getTags, getTools, type ToolFilters } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
+import { Toast } from "@/app/components/toast";
 import { PageHeader } from "../page-header";
 import { ToolCard } from "./tool-card";
 import { first, inputClass } from "../form-utils";
@@ -50,6 +51,7 @@ async function ToolsWithFilters({ searchParams }: { searchParams: SearchParams }
 
   return (
     <>
+      {first(params.deleted) && <Toast message="Инструмент удалён." clearParams={["deleted"]} />}
       {/* Обычная форма GET: «Показать» меняет адрес на ?role=…&category=… и страница перерисовывается.
           На телефоне поля идут столбиком, на планшете — по два, на компьютере — в одну строку */}
       <form

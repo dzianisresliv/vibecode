@@ -7,6 +7,7 @@ import { getComments, getTool, STATUS_LABELS, type Tool } from "@/lib/api";
 import { getCurrentUser, type User } from "@/lib/auth";
 import { first } from "../../form-utils";
 import { CommentForm } from "./comment-form";
+import { DeleteToolButton } from "./delete-tool-button";
 
 // Страница инструмента: http://localhost:3000/dashboard/tools/5
 // Всё об инструменте + рейтинг 1–5 и комментарии (бонус Дня 10)
@@ -19,6 +20,7 @@ const FEEDBACK: Record<string, { message: string; variant: "success" | "warning"
   rated: { message: "Оценка сохранена.", variant: "success" },
   commented: { message: "Комментарий добавлен.", variant: "success" },
   deleted: { message: "Комментарий удалён.", variant: "success" },
+  updated: { message: "Изменения сохранены.", variant: "success" },
   error: { message: "Не получилось. Обнови страницу и попробуй ещё раз.", variant: "warning" },
 };
 
@@ -47,11 +49,17 @@ async function ToolDetails({ params, searchParams }: { params: Params; searchPar
   if (!tool) notFound(); // нет такого или неодобренный чужой — Laravel ответил 404
 
   const approved = tool.status === "approved";
+  // Кнопки «Изменить» и «Удалить» — только тем, кому Laravel разрешит: автор и Owner
+  const canEdit = tool.author.id === user.id || user.role === "owner";
+  const imagesFailed = first((await searchParams).images) === "failed";
   const comments = approved ? await getComments(tool.id) : [];
 
   return (
     <>
       {feedback && <Toast message={feedback.message} variant={feedback.variant} clearParams={["feedback"]} />}
+      {imagesFailed && (
+        <Toast message="Инструмент сохранён, но скриншоты изменить не получилось." variant="warning" clearParams={["images"]} />
+      )}
 
       <article className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-4 sm:p-6">
         <header className="flex flex-col gap-2">
@@ -64,6 +72,17 @@ async function ToolDetails({ params, searchParams }: { params: Params; searchPar
             )}
           </div>
           <RatingSummary tool={tool} />
+          {canEdit && (
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/dashboard/tools/${tool.id}/edit`}
+                className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium hover:bg-accent"
+              >
+                Изменить
+              </Link>
+              <DeleteToolButton toolId={tool.id} toolName={tool.name} />
+            </div>
+          )}
           <p className="text-sm text-muted">
             Добавил: {tool.author.name}
             {tool.categories.length > 0 && <> · {tool.categories.map((c) => c.name).join(", ")}</>}
