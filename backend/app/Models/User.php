@@ -32,6 +32,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'two_factor_secret' => 'encrypted',       // в базе секрет зашифрован ключом APP_KEY
             'two_factor_confirmed_at' => 'datetime',
+            'disabled_at' => 'datetime',              // вход отключён Owner (null — включён)
         ];
     }
 

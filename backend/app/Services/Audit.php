@@ -26,6 +26,10 @@ class Audit
         'comment.created' => 'Комментарий добавлен',
         'comment.deleted' => 'Комментарий удалён',
         'tool.rated' => 'Инструмент оценён',
+        'user.created' => 'Пользователь создан',
+        'user.updated' => 'Пользователь изменён',
+        'user.disabled' => 'Вход пользователю отключён',
+        'user.enabled' => 'Вход пользователю включён',
     ];
 
     public static function log(string $action, string $description, ?Model $subject = null, array $meta = [], ?User $user = null): void

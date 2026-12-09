@@ -105,6 +105,24 @@ export async function getTools(filters: ToolFilters): Promise<Tool[]> {
   return fetchTools("/tools", filters);
 }
 
+// Админка (только Owner): все пользователи — активные первыми, по имени
+export type AdminUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: string;        // owner, qa…
+  role_label: string;  // Owner, QA…
+  two_factor_enabled: boolean;
+  disabled: boolean;   // вход отключён Owner
+  tools_count: number;
+  created_at: string;
+};
+
+export async function getAdminUsers(): Promise<AdminUser[]> {
+  const res = await api("/admin/users");
+  return res.ok ? (await res.json()).data : [];
+}
+
 // Админка (только Owner): все инструменты в любом статусе
 export async function getAdminTools(filters: ToolFilters): Promise<Tool[]> {
   return fetchTools("/admin/tools", filters);

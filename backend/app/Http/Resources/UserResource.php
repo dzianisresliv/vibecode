@@ -17,6 +17,9 @@ class UserResource extends JsonResource
             'role' => $this->role->slug,       // owner, backend… — из таблицы roles
             'role_label' => $this->role->name, // Owner, Backend… — название для экрана
             'two_factor_enabled' => $this->two_factor_confirmed_at !== null, // 2FA включена?
+            'disabled' => $this->disabled_at !== null,                        // вход отключён Owner?
+            'tools_count' => $this->whenCounted('tools'),                     // только в списке пользователей админки
+            'created_at' => $this->created_at?->toDateTimeString(),
         ];
     }
 }

@@ -37,6 +37,14 @@ class AuthController extends Controller
             ]);
         }
 
+        // Owner отключил вход. Сообщаем только после верного пароля — так по ответу не узнать, чей email отключён
+        if ($user->disabled_at) {
+            Audit::log('auth.login_failed', "Вход отключён: {$user->email}", $user, [], $user);
+            throw ValidationException::withMessages([
+                'email' => 'Вход для этой учётной записи отключён. Обратись к Owner.',
+            ]);
+        }
+
         // 2FA включена — токен пока не даём. Выдаём «пропуск на второй шаг» (challenge) на 5 минут:
         // по нему /login/2fa примет код из Google Authenticator
         if ($user->two_factor_confirmed_at) {
@@ -61,7 +69,8 @@ class AuthController extends Controller
         $pending = Cache::get($key);
         $user = $pending ? User::find($pending['user_id']) : null;
 
-        if (! $user || ! $user->two_factor_confirmed_at) {
+        // Нет пропуска, 2FA уже выключена или вход отключили, пока вводили код — начать заново
+        if (! $user || ! $user->two_factor_confirmed_at || $user->disabled_at) {
             throw ValidationException::withMessages(['code' => 'Время на ввод кода вышло. Войди заново.']);
         }
 

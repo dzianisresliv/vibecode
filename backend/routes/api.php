@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminActivityController;
 use App\Http\Controllers\AdminToolController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\ToolController;
@@ -57,6 +58,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/tools/{tool}/approve', [AdminToolController::class, 'approve']);
         Route::post('/tools/{tool}/reject', [AdminToolController::class, 'reject']);
         Route::get('/activity', [AdminActivityController::class, 'index']); // журнал активности
+
+        // Пользователи: список, создать, изменить имя и роль, отключить и включить вход
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::post('/users', [AdminUserController::class, 'store']);
+        Route::put('/users/{user}', [AdminUserController::class, 'update']);
+        Route::post('/users/{user}/disable', [AdminUserController::class, 'disable']);
+        Route::post('/users/{user}/enable', [AdminUserController::class, 'enable']);
     });
 
     // Справочники для формы и фильтров
