@@ -84,7 +84,8 @@ class ToolController extends Controller
         ToolStats::flush(); // новый инструмент → счётчики устарели
         Audit::log('tool.created', "Добавил инструмент «{$tool->name}»", $tool);
 
-        return (new ToolResource($tool->load(self::RELATIONS)))->response()->setStatusCode(201);
+        // refresh — перечитать из базы статус pending, который поставила сама база (иначе в ответе status: null)
+        return (new ToolResource($tool->refresh()->load(self::RELATIONS)))->response()->setStatusCode(201);
     }
 
     // PUT /api/tools/{id} — изменить инструмент

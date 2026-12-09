@@ -122,4 +122,48 @@ class TwoFactorTest extends TestCase
         $this->postJson("/api/admin/users/{$owner->id}/reset-2fa")->assertUnprocessable();
         $this->assertNotNull($owner->fresh()->two_factor_confirmed_at);
     }
+
+    public function test_login_with_app_code_and_code_cannot_be_reused(): void
+    {
+        $user = $this->user('qa', 'qa@test.local');
+        $this->enableTwoFactor($user);
+
+        // Пароль верный — токена ещё нет, только пропуск на второй шаг
+        $this->postJson('/api/login', ['email' => 'qa@test.local', 'password' => 'password1'])
+            ->assertOk()->assertJsonMissingPath('token');
+
+        $this->postJson('/api/login/2fa', ['challenge' => $this->challenge('qa@test.local'), 'code' => '000000'])
+            ->assertUnprocessable();
+        $code = $this->currentCode($user);
+        $this->postJson('/api/login/2fa', ['challenge' => $this->challenge('qa@test.local'), 'code' => $code])
+            ->assertOk()->assertJsonStructure(['token']);
+        // Тот же код второй раз не пройдёт — его нельзя подсмотреть и повторить
+        $this->postJson('/api/login/2fa', ['challenge' => $this->challenge('qa@test.local'), 'code' => $code])
+            ->assertUnprocessable();
+    }
+
+    public function test_challenge_is_one_time_and_fake_challenge_fails(): void
+    {
+        $user = $this->user('qa', 'qa@test.local');
+        $codes = $this->enableTwoFactor($user);
+        $challenge = $this->challenge('qa@test.local');
+
+        $this->postJson('/api/login/2fa', ['challenge' => $challenge, 'code' => $codes[0]])->assertOk();
+        $this->postJson('/api/login/2fa', ['challenge' => $challenge, 'code' => $codes[1]])->assertUnprocessable();
+        $this->postJson('/api/login/2fa', ['challenge' => 'fake', 'code' => $codes[1]])->assertUnprocessable();
+    }
+
+    public function test_disable_requires_current_code(): void
+    {
+        $user = $this->user('qa', 'qa@test.local');
+        $this->enableTwoFactor($user);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/2fa/disable', ['code' => '000000'])->assertUnprocessable();
+        $this->assertNotNull($user->fresh()->two_factor_confirmed_at);
+
+        $this->postJson('/api/2fa/disable', ['code' => $this->currentCode($user)])->assertNoContent();
+        $this->assertNull($user->fresh()->two_factor_confirmed_at);
+        $this->assertNull($user->fresh()->two_factor_recovery_codes);
+    }
 }
