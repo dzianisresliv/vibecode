@@ -1,11 +1,12 @@
 "use client";
 // Блок «Двухфакторная защита» в профиле.
 // Выключена: кнопка «Включить» → QR-код + поле для кода → «Подтвердить».
-// Включена: статус «Включена» + поле для кода → «Выключить».
+// Включена: статус «Включена», сколько резервных кодов осталось + поле для кода → «Выключить» или «Новые резервные коды».
+// Резервные коды показываются один раз — сразу после включения или создания новых.
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { confirmTwoFactor, disableTwoFactor, startTwoFactorSetup } from "@/app/actions/two-factor";
+import { confirmTwoFactor, disableTwoFactor, regenerateRecoveryCodes, startTwoFactorSetup } from "@/app/actions/two-factor";
 import { Toast } from "@/app/components/toast";
 
 const inputClass =
@@ -13,13 +14,14 @@ const inputClass =
 const primaryButton =
   "rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50";
 
-export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
+export function TwoFactorPanel({ enabled, recoveryCodesLeft }: { enabled: boolean; recoveryCodesLeft: number }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition(); // pending = идёт запрос, кнопки неактивны
   const [setup, setSetup] = useState<{ qrSvg: string; secret: string } | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null); // текст toast после успеха
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null); // показать один раз
 
   // «Включить»: просим у Laravel QR-код
   function start() {
@@ -31,20 +33,33 @@ export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
     });
   }
 
-  // «Подтвердить» / «Выключить»: отправляем код из приложения
-  function submit(event: React.FormEvent) {
+  // «Подтвердить» / «Выключить» / «Новые резервные коды»: отправляем код из приложения.
+  // Какая кнопка нажата — по её value (submitter)
+  function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const action = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value;
     setError(null);
     startTransition(async () => {
-      const result = enabled ? await disableTwoFactor(code) : await confirmTwoFactor(code);
-      if ("error" in result) {
-        setError(result.error);
-        return;
+      if (!enabled || action === "recovery") {
+        const result = enabled ? await regenerateRecoveryCodes(code) : await confirmTwoFactor(code);
+        if ("error" in result) {
+          setError(result.error);
+          return;
+        }
+        setRecoveryCodes(result.recoveryCodes);
+        setDone(enabled ? "Новые резервные коды созданы. Старые больше не работают." : "Двухфакторная защита включена.");
+      } else {
+        const result = await disableTwoFactor(code);
+        if ("error" in result) {
+          setError(result.error);
+          return;
+        }
+        setRecoveryCodes(null);
+        setDone("Двухфакторная защита выключена.");
       }
       setSetup(null);
       setCode("");
-      setDone(enabled ? "Двухфакторная защита выключена." : "Двухфакторная защита включена.");
-      router.refresh(); // перечитать профиль с сервера — статус сменится
+      router.refresh(); // перечитать профиль с сервера — статус и число кодов сменятся
     });
   }
 
@@ -62,6 +77,34 @@ export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
         className={inputClass}
       />
     </label>
+  );
+
+  // Резервные коды — один раз, с кнопкой «Скопировать»; «Я сохранил» прячет их
+  const recoveryBlock = recoveryCodes && (
+    <div role="region" aria-label="Резервные коды" className="flex flex-col gap-3 rounded-lg border border-line-strong p-4">
+      <p className="text-sm font-medium">Резервные коды — сохрани их сейчас, второй раз они не покажутся</p>
+      <p className="text-sm text-muted">
+        Если телефона нет под рукой, при входе вместо кода из приложения введи один из этих кодов. Каждый код
+        работает один раз.
+      </p>
+      <ul className="grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-4">
+        {recoveryCodes.map((c) => (
+          <li key={c} className="rounded bg-accent px-2 py-1 text-center text-accent-fg">{c}</li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => navigator.clipboard.writeText(recoveryCodes.join("\n")).then(() => setDone("Коды скопированы."))}
+          className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium hover:bg-accent"
+        >
+          Скопировать
+        </button>
+        <button type="button" onClick={() => setRecoveryCodes(null)} className={primaryButton}>
+          Я сохранил коды
+        </button>
+      </div>
+    </div>
   );
 
   return (
@@ -125,17 +168,34 @@ export function TwoFactorPanel({ enabled }: { enabled: boolean }) {
         </ol>
       )}
 
+      {recoveryBlock}
+
       {enabled && (
-        <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-          {codeField}
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-lg border border-danger px-4 py-2 text-sm font-medium text-danger hover:bg-accent disabled:opacity-50"
-          >
-            {pending ? "Проверяем…" : "Выключить"}
-          </button>
-        </form>
+        <>
+          <p className="text-sm">
+            Резервных кодов осталось: <span className="font-semibold">{recoveryCodesLeft}</span> из 8.
+            {recoveryCodesLeft <= 2 && " Создай новые, пока коды не закончились."}
+          </p>
+          <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+            {codeField}
+            <button
+              type="submit"
+              value="recovery"
+              disabled={pending}
+              className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+            >
+              Новые резервные коды
+            </button>
+            <button
+              type="submit"
+              value="disable"
+              disabled={pending}
+              className="rounded-lg border border-danger px-4 py-2 text-sm font-medium text-danger hover:bg-accent disabled:opacity-50"
+            >
+              {pending ? "Проверяем…" : "Выключить"}
+            </button>
+          </form>
+        </>
       )}
 
       {error && (

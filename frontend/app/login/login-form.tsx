@@ -26,17 +26,18 @@ export function LoginForm() {
       <form action={formAction} className="flex flex-col gap-4">
         <p className="text-sm text-muted">
           Пароль верный. Открой Google Authenticator на телефоне и введи 6-значный код для AI Tools Platform.
+          Нет телефона под рукой — введи один из резервных кодов.
         </p>
         <label className="flex flex-col gap-1">
-          <span className="text-sm">Код из приложения</span>
+          <span className="text-sm">Код из приложения или резервный код</span>
           <input
             name="code"
             required
             autoFocus
-            inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={7}
-            placeholder="123456"
+            autoCapitalize="none"
+            maxLength={13}
+            placeholder="123456 или ab12c-3de4f"
             className={`${inputClass} text-center font-mono tracking-widest`}
           />
         </label>

@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { PageHeader } from "../../page-header";
 import { first, inputClass } from "../../form-utils";
 import { CreateUserForm } from "./create-user-form";
+import { ResetTwoFactorButton } from "./reset-two-factor-button";
 
 // Админка «Пользователи»: http://localhost:3000/dashboard/admin/users
 // Только Owner: создать пользователя, изменить имя и роль, отключить и включить вход.
@@ -19,6 +20,7 @@ const DONE: Record<string, { message: string; variant: "success" | "warning" }> 
   updated: { message: "Изменения сохранены.", variant: "success" },
   disabled: { message: "Вход отключён. Пользователь вышел из системы.", variant: "success" },
   enabled: { message: "Вход снова включён.", variant: "success" },
+  reset_2fa: { message: "2FA сброшена. Пользователь вышел — он войдёт по паролю и включит 2FA заново в профиле.", variant: "success" },
   self_role: { message: "Нельзя снять с себя роль Owner.", variant: "warning" },
   invalid: { message: "Имя обязательно — до 255 символов.", variant: "warning" },
   error: { message: "Не получилось. Обнови страницу и попробуй ещё раз.", variant: "warning" },
@@ -110,6 +112,9 @@ function UserRow({ user, roles, isMe }: { user: AdminUser; roles: Role[]; isMe: 
             Сохранить
           </button>
         </form>
+
+        {/* Сброс 2FA — тем, у кого она включена. Себе — нет: свою 2FA выключают в профиле кодом */}
+        {!isMe && user.two_factor_enabled && <ResetTwoFactorButton userId={user.id} email={user.email} />}
 
         {!isMe && (
           <form action={setUserAccess}>

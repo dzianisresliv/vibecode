@@ -74,7 +74,11 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['code' => 'Время на ввод кода вышло. Войди заново.']);
         }
 
-        if (! $twoFactor->verify($user, $user->two_factor_secret, $data['code'])) {
+        // Код из приложения или один из резервных кодов (если телефона нет под рукой)
+        $byApp = $twoFactor->verify($user, $user->two_factor_secret, $data['code']);
+        $byRecovery = ! $byApp && $twoFactor->useRecoveryCode($user, $data['code']);
+
+        if (! $byApp && ! $byRecovery) {
             Audit::log('auth.login_failed', 'Неверный код 2FA при входе', $user, [], $user);
             // Не больше 5 попыток на один пропуск — потом вход начинается заново с пароля
             $pending['attempts']++;
@@ -84,6 +88,10 @@ class AuthController extends Controller
         }
 
         Cache::forget($key); // пропуск одноразовый
+        if ($byRecovery) {
+            $left = count($user->two_factor_recovery_codes ?? []);
+            Audit::log('2fa.recovery_used', "Вход по резервному коду (осталось: {$left})", $user, [], $user);
+        }
 
         return $this->issueToken($user);
     }

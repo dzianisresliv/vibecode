@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'role_id', 'password'])]
-#[Hidden(['password', 'remember_token', 'two_factor_secret'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -32,8 +32,20 @@ class User extends Authenticatable
             'password' => 'hashed',
             'two_factor_secret' => 'encrypted',       // в базе секрет зашифрован ключом APP_KEY
             'two_factor_confirmed_at' => 'datetime',
+            'two_factor_recovery_codes' => 'array',   // отпечатки неиспользованных резервных кодов
             'disabled_at' => 'datetime',              // вход отключён Owner (null — включён)
         ];
+    }
+
+    // Выключить 2FA целиком: секрет, отметку о включении, последний код и резервные коды
+    public function clearTwoFactor(): void
+    {
+        $this->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
+            'two_factor_last_slot' => null,
+            'two_factor_recovery_codes' => null,
+        ])->save();
     }
 
     // Роль пользователя из таблицы roles (по колонке users.role_id)

@@ -35,6 +35,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/2fa/setup', [TwoFactorController::class, 'setup']);
     Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:two-factor');
     Route::post('/2fa/disable', [TwoFactorController::class, 'disable'])->middleware('throttle:two-factor');
+    Route::post('/2fa/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])->middleware('throttle:two-factor');
 
     // Инструменты: GET /tools, GET /tools/{id}, POST /tools, PUT /tools/{id}, DELETE /tools/{id}
     Route::apiResource('tools', ToolController::class);
@@ -65,6 +66,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::put('/users/{user}', [AdminUserController::class, 'update']);
         Route::post('/users/{user}/disable', [AdminUserController::class, 'disable']);
         Route::post('/users/{user}/enable', [AdminUserController::class, 'enable']);
+        Route::post('/users/{user}/reset-2fa', [AdminUserController::class, 'resetTwoFactor']);
     });
 
     // Справочники для формы и фильтров

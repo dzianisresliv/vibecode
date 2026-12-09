@@ -70,7 +70,7 @@ async function Profile({ searchParams }: { searchParams: SearchParams }) {
         </dl>
       </section>
 
-      <TwoFactorPanel enabled={user.two_factor_enabled} />
+      <TwoFactorPanel enabled={user.two_factor_enabled} recoveryCodesLeft={user.recovery_codes_left} />
 
       <section className="flex flex-col gap-4" aria-labelledby="my-tools-title">
         <h2 id="my-tools-title" className="text-lg font-semibold">

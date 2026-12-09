@@ -16,6 +16,7 @@ export type User = {
   role: string;
   role_label: string;
   two_factor_enabled: boolean; // включена ли 2FA (Google Authenticator)
+  recovery_codes_left: number; // сколько резервных кодов 2FA ещё не использовано
 };
 
 export async function getToken(): Promise<string | undefined> {

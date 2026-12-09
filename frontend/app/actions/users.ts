@@ -73,6 +73,13 @@ export async function updateUser(formData: FormData) {
   redirect(`${PAGE}?done=${res.ok ? "updated" : "error"}`);
 }
 
+// Сбросить 2FA пользователю, который потерял телефон (подтверждение спрашивает браузер до отправки)
+export async function resetUserTwoFactor(formData: FormData) {
+  const id = userId(formData);
+  const res = await api(`/admin/users/${id}/reset-2fa`, { method: "POST" });
+  redirect(`${PAGE}?done=${res.ok ? "reset_2fa" : "error"}`);
+}
+
 // Отключить или включить вход
 export async function setUserAccess(formData: FormData) {
   const id = userId(formData);

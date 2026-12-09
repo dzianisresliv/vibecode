@@ -69,6 +69,25 @@ class AdminUserController extends Controller
         return new UserResource($user->load('role')->loadCount('tools'));
     }
 
+    // POST /api/admin/users/{id}/reset-2fa — сбросить 2FA, если пользователь потерял телефон и резервные коды.
+    // Его токены удаляются: дальше он входит по паролю и сам включает 2FA заново.
+    // Себе — нельзя: свою 2FA Owner выключает в профиле с кодом, иначе захваченная сессия Owner сняла бы защиту
+    public function resetTwoFactor(Request $request, User $user)
+    {
+        if ($user->is($request->user())) {
+            throw ValidationException::withMessages(['user' => 'Свою 2FA выключай в профиле.']);
+        }
+        if (! $user->two_factor_confirmed_at) {
+            throw ValidationException::withMessages(['user' => 'У пользователя 2FA и так выключена.']);
+        }
+
+        $user->clearTwoFactor();
+        $user->tokens()->delete();
+        Audit::log('2fa.reset', "Сбросил 2FA пользователю {$user->email}", $user);
+
+        return new UserResource($user->load('role')->loadCount('tools'));
+    }
+
     // POST /api/admin/users/{id}/enable — снова разрешить вход
     public function enable(User $user)
     {

@@ -40,7 +40,8 @@ class TwoFactorController extends Controller
         $user->forceFill(['two_factor_confirmed_at' => now()])->save();
         Audit::log('2fa.enabled', 'Включил двухфакторную защиту', $user);
 
-        return response()->noContent();
+        // Резервные коды показываем сразу и один раз — пользователь их сохраняет
+        return ['recovery_codes' => $this->twoFactor->newRecoveryCodes($user)];
     }
 
     // POST /api/2fa/disable — выключить 2FA. Нужен текущий код: чужой человек с открытой сессией не выключит
@@ -51,14 +52,24 @@ class TwoFactorController extends Controller
         abort_if(! $user->two_factor_confirmed_at, 409, '2FA и так выключена.');
 
         $this->checkCode($user, $data['code']);
-        $user->forceFill([
-            'two_factor_secret' => null,
-            'two_factor_confirmed_at' => null,
-            'two_factor_last_slot' => null,
-        ])->save();
+        $user->clearTwoFactor();
         Audit::log('2fa.disabled', 'Выключил двухфакторную защиту', $user);
 
         return response()->noContent();
+    }
+
+    // POST /api/2fa/recovery-codes — новые резервные коды вместо старых. Нужен текущий код из приложения
+    public function regenerateRecoveryCodes(Request $request)
+    {
+        $data = $request->validate(['code' => ['required', 'string']]);
+        $user = $request->user();
+        abort_if(! $user->two_factor_confirmed_at, 409, '2FA выключена.');
+        $this->checkCode($user, $data['code']);
+
+        $codes = $this->twoFactor->newRecoveryCodes($user);
+        Audit::log('2fa.recovery_regenerated', 'Создал новые резервные коды 2FA', $user);
+
+        return ['recovery_codes' => $codes];
     }
 
     private function checkCode($user, string $code): void
