@@ -26,7 +26,9 @@ class AdminToolController extends Controller
             // Сначала ждущие проверки, внутри — новые первыми
             ->orderByRaw("status = 'pending' desc")
             ->latest()
-            ->get();
+            ->latest('id') // добавлены в одну секунду — новее тот, у кого номер больше
+            ->paginate($request->integer('per_page', ToolController::PER_PAGE)) // по страницам, как общий список
+            ->withQueryString();
 
         return ToolResource::collection($tools);
     }

@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { PageHeader } from "../../page-header";
 import { ToolCard } from "../../tools/tool-card";
 import { first, inputClass } from "../../form-utils";
+import { pageParam, Pagination } from "../../pagination";
 
 // Админка «Модерация инструментов»: http://localhost:3000/dashboard/admin/tools
 // Только Owner: все инструменты в любом статусе, фильтры по статусу, категории, роли, кнопки «Одобрить» / «Отклонить»
@@ -46,15 +47,18 @@ async function AdminTools({ searchParams }: { searchParams: SearchParams }) {
     role: first(params.role),
     name: first(params.name).trim(),
   };
-  const [tools, roles, categories, stats] = await Promise.all([
-    getAdminTools(filters),
+  const [toolPage, roles, categories, stats] = await Promise.all([
+    getAdminTools({ ...filters, page: pageParam(first(params.page)) }),
     getRoles(),
     getCategories(),
     getStats(), // счётчик «ждут проверки» — из кеша Redis, без учёта фильтров
   ]);
 
+  const tools = toolPage.tools;
   // Адрес с текущими фильтрами — после «Одобрить» вернёмся сюда же
-  const back = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+  const back = new URLSearchParams(
+    Object.entries({ ...filters, page: toolPage.page > 1 ? String(toolPage.page) : "" }).filter(([, v]) => v),
+  ).toString();
   const reviewed = first(params.reviewed);
   const result = first(params.result);
   const ok = result === "ok";
@@ -130,7 +134,7 @@ async function AdminTools({ searchParams }: { searchParams: SearchParams }) {
       </form>
 
       <h2 className="sr-only">Инструменты</h2>
-      <p className="text-sm text-muted" aria-live="polite">Найдено: {tools.length}</p>
+      <p className="text-sm text-muted" aria-live="polite">Найдено: {toolPage.total}</p>
 
       {tools.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line-strong p-8 text-center text-muted">Ничего не найдено.</p>
@@ -141,6 +145,7 @@ async function AdminTools({ searchParams }: { searchParams: SearchParams }) {
           ))}
         </ul>
       )}
+      <Pagination page={toolPage.page} lastPage={toolPage.lastPage} params={filters} path="/dashboard/admin/tools" />
     </>
   );
 }

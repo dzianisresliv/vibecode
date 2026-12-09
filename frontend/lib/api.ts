@@ -61,7 +61,19 @@ export const STATUS_LABELS: Record<ToolStatus, string> = {
 
 // Фильтры списка: роль (slug), категория (id), часть названия, тег
 // mine=1 — только свои, в любом статусе (профиль); status — только в админке
-export type ToolFilters = { role?: string; category?: string; name?: string; tag?: string; mine?: string; status?: string };
+export type ToolFilters = {
+  role?: string;
+  category?: string;
+  name?: string;
+  tag?: string;
+  mine?: string;
+  status?: string;
+  page?: string;     // номер страницы, с 1
+  per_page?: string; // сколько на странице (Laravel: по умолчанию 12, не больше 50)
+};
+
+// Одна страница списка: инструменты + сколько всего и сколько страниц
+export type ToolPage = { tools: Tool[]; total: number; page: number; lastPage: number };
 
 // fetch к Laravel: адрес /api/... + токен из cookie + ответ всегда JSON
 export async function api(path: string, init: RequestInit = {}): Promise<Response> {
@@ -101,8 +113,8 @@ export async function getTags(): Promise<Tag[]> {
   return res.ok ? res.json() : [];
 }
 
-// Список инструментов. Пустые фильтры не отправляем — Laravel их тогда не применяет
-export async function getTools(filters: ToolFilters): Promise<Tool[]> {
+// Список инструментов (одна страница). Пустые фильтры не отправляем — Laravel их тогда не применяет
+export async function getTools(filters: ToolFilters): Promise<ToolPage> {
   return fetchTools("/tools", filters);
 }
 
@@ -125,19 +137,24 @@ export async function getAdminUsers(): Promise<AdminUser[]> {
 }
 
 // Админка (только Owner): все инструменты в любом статусе
-export async function getAdminTools(filters: ToolFilters): Promise<Tool[]> {
+export async function getAdminTools(filters: ToolFilters): Promise<ToolPage> {
   return fetchTools("/admin/tools", filters);
 }
 
-async function fetchTools(path: string, filters: ToolFilters): Promise<Tool[]> {
+async function fetchTools(path: string, filters: ToolFilters): Promise<ToolPage> {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value) query.set(key, value);
   }
   const res = await api(`${path}?${query}`);
-  if (!res.ok) return [];
+  if (!res.ok) return { tools: [], total: 0, page: 1, lastPage: 1 };
+  // Laravel отдаёт страницу так: { data: [...], meta: { total, current_page, last_page } }
   const body = await res.json();
-  return body.data; // ToolResource::collection заворачивает список в { data: [...] }
+  // Страница дальше последней (например, одобрили последний ждущий на странице 3) — показываем последнюю
+  if (body.data.length === 0 && body.meta.current_page > body.meta.last_page) {
+    return fetchTools(path, { ...filters, page: String(body.meta.last_page) });
+  }
+  return { tools: body.data, total: body.meta.total, page: body.meta.current_page, lastPage: body.meta.last_page };
 }
 
 // Журнал активности (только Owner)

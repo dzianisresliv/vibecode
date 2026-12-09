@@ -5,6 +5,8 @@ import { Toast } from "@/app/components/toast";
 import { PageHeader, PrimaryLink } from "../page-header";
 import { ToolCard } from "../tools/tool-card";
 import { TwoFactorPanel } from "./two-factor-panel";
+import { first } from "../form-utils";
+import { pageParam, Pagination } from "../pagination";
 
 // Страница «Профиль»: http://localhost:3000/dashboard/profile
 // Кто я (имя, почта, роль), двухфакторная защита и какие инструменты я добавил
@@ -25,7 +27,8 @@ async function Profile({ searchParams }: { searchParams: SearchParams }) {
   const user = await getCurrentUser();
   const params = await searchParams;
   // Свои инструменты в любом статусе: на проверке, одобренные, отклонённые
-  const mine = await getTools({ mine: "1" });
+  const minePage = await getTools({ mine: "1", page: pageParam(first(params.page)) });
+  const mine = minePage.tools;
   // Сюда ведёт форма «Добавить инструмент» с ?created=id (&images=failed)
   const created = typeof params.created === "string" ? params.created : "";
   const imagesFailed = params.images === "failed";
@@ -74,9 +77,9 @@ async function Profile({ searchParams }: { searchParams: SearchParams }) {
 
       <section className="flex flex-col gap-4" aria-labelledby="my-tools-title">
         <h2 id="my-tools-title" className="text-lg font-semibold">
-          Мои инструменты <span className="text-muted">({mine.length})</span>
+          Мои инструменты <span className="text-muted">({minePage.total})</span>
         </h2>
-        {mine.length === 0 ? (
+        {minePage.total === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line-strong p-8 text-center text-muted">
             Ты ещё не добавил ни одного инструмента.
             <PrimaryLink href="/dashboard/tools/new">+ Добавить инструмент</PrimaryLink>
@@ -88,6 +91,7 @@ async function Profile({ searchParams }: { searchParams: SearchParams }) {
             ))}
           </ul>
         )}
+        <Pagination page={minePage.page} lastPage={minePage.lastPage} params={{}} path="/dashboard/profile" />
       </section>
     </>
   );

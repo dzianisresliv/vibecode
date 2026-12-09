@@ -103,6 +103,25 @@ class ToolApprovalTest extends TestCase
             ->assertCreated()->assertJsonPath('data.status', 'pending');
     }
 
+    public function test_list_is_paginated(): void
+    {
+        $author = $this->user('backend', 'author@test.local');
+        for ($i = 1; $i <= 15; $i++) {
+            $author->tools()->create(['name' => "Tool {$i}", 'url' => 'https://example.com', 'description' => 'd'])
+                ->forceFill(['status' => Tool::APPROVED])->save();
+        }
+        Sanctum::actingAs($author);
+
+        $this->getJson('/api/tools')->assertJsonCount(12, 'data')
+            ->assertJsonPath('meta.total', 15)->assertJsonPath('meta.last_page', 2);
+        $this->getJson('/api/tools?page=2')->assertJsonCount(3, 'data');
+        $this->getJson('/api/tools?per_page=5&page=3')->assertJsonCount(5, 'data');
+        $this->getJson('/api/tools?per_page=500')->assertUnprocessable(); // не больше 50 за раз
+
+        Sanctum::actingAs($this->user('owner', 'owner@test.local'));
+        $this->getJson('/api/admin/tools?per_page=10')->assertJsonCount(10, 'data')->assertJsonPath('meta.total', 15);
+    }
+
     // Настоящая картинка PNG 1×1 (в контейнере нет GD, поэтому fake()->image() не работает)
     private function png(): UploadedFile
     {

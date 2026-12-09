@@ -28,16 +28,16 @@ async function Overview({ searchParams }: { searchParams: SearchParams }) {
   // Все инструменты, инструменты для роли пользователя и категории — параллельно
   const [counts, latestAll, forMyRole, myTools] = await Promise.all([
     getStats(),                  // счётчики из кеша Redis
-    getTools({}),                // одобренные — для блока «Недавно добавленные»
-    getTools({ role: user.role }),
-    getTools({ mine: "1" }),     // свои в любом статусе
+    getTools({ per_page: "3" }),                // 3 последних одобренных (Laravel отдаёт новые первыми)
+    getTools({ role: user.role, per_page: "1" }), // нужно только число — total
+    getTools({ mine: "1", per_page: "1" }),       // свои в любом статусе — тоже только число
   ]);
-  const mine = myTools.length;
-  const latest = latestAll.slice(0, 3); // Laravel уже отдаёт новые первыми (latest())
+  const mine = myTools.total;
+  const latest = latestAll.tools;
 
   const stats = [
     { label: "Всего инструментов", value: counts.approved, href: "/dashboard/tools" },
-    { label: `Для роли ${user.role_label}`, value: forMyRole.length, href: `/dashboard/tools?role=${user.role}` },
+    { label: `Для роли ${user.role_label}`, value: forMyRole.total, href: `/dashboard/tools?role=${user.role}` },
     { label: "Добавлено тобой", value: mine, href: "/dashboard/profile" },
     { label: "Категорий", value: counts.categories, href: "/dashboard/tools" },
   ];

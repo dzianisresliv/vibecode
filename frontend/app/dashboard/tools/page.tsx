@@ -6,6 +6,7 @@ import { Toast } from "@/app/components/toast";
 import { PageHeader } from "../page-header";
 import { ToolCard } from "./tool-card";
 import { first, inputClass } from "../form-utils";
+import { pageParam, Pagination } from "../pagination";
 
 // Страница «AI-инструменты»: http://localhost:3000/dashboard/tools
 // Список с фильтрами по роли, категории, названию и тегу (урок День 7).
@@ -40,14 +41,16 @@ async function ToolsWithFilters({ searchParams }: { searchParams: SearchParams }
     name: first(params.name).trim(),
     tag: first(params.tag),
   };
+  const page = pageParam(first(params.page));
 
   // Справочники для выпадающих списков и сам список — параллельно, одним ожиданием
-  const [roles, categories, tags, tools] = await Promise.all([
+  const [roles, categories, tags, result] = await Promise.all([
     getRoles(),
     getCategories(),
     getTags(),
-    getTools(filters),
+    getTools({ ...filters, page }),
   ]);
+  const tools = result.tools;
 
   return (
     <>
@@ -109,7 +112,7 @@ async function ToolsWithFilters({ searchParams }: { searchParams: SearchParams }
 
       {/* Заголовок для экранного диктора: h1 → h2 «Результаты» → h3 в карточках, без пропуска уровня */}
       <h2 className="sr-only">Результаты</h2>
-      <p className="text-sm text-muted" aria-live="polite">Найдено: {tools.length}</p>
+      <p className="text-sm text-muted" aria-live="polite">Найдено: {result.total}</p>
 
       {tools.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line-strong p-8 text-center text-muted">
@@ -124,6 +127,7 @@ async function ToolsWithFilters({ searchParams }: { searchParams: SearchParams }
           ))}
         </ul>
       )}
+      <Pagination page={result.page} lastPage={result.lastPage} params={filters as Record<string, string>} path="/dashboard/tools" />
     </>
   );
 }

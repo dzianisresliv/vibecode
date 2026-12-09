@@ -24,7 +24,12 @@ class ToolController extends Controller
         'category' => ['nullable', 'integer'],
         'name' => ['nullable', 'string', 'max:255'],
         'tag' => ['nullable', 'string', 'max:50'],
+        // Страницы: ?page=2&per_page=12 (по умолчанию 12 на странице, не больше 50)
+        'page' => ['nullable', 'integer', 'min:1'],
+        'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
     ];
+
+    public const PER_PAGE = 12;
 
     // GET /api/tools?role=qa&category=2&name=cur&tag=ide — список с фильтрами (любой фильтр можно не указывать).
     // В общем списке только одобренные. ?mine=1 — свои инструменты в любом статусе (для профиля)
@@ -48,7 +53,10 @@ class ToolController extends Controller
             // тег — по слову
             ->when($request->query('tag'), fn ($q, $tag) => $q->whereHas('tags', fn ($t) => $t->where('name', $tag)))
             ->latest()
-            ->get();
+            ->latest('id') // добавлены в одну секунду — новее тот, у кого номер больше
+            // По страницам: в ответе data — инструменты страницы, meta.total — сколько всего, meta.last_page — страниц
+            ->paginate($request->integer('per_page', self::PER_PAGE))
+            ->withQueryString();
 
         return ToolResource::collection($tools);
     }
