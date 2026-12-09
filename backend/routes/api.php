@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminToolController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LookupController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ToolController;
 use App\Http\Controllers\ToolFeedbackController;
 use App\Http\Controllers\ToolImageController;
@@ -30,6 +31,10 @@ Route::post('/login/2fa', [AuthController::class, 'loginTwoFactor'])->middleware
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Профиль: сменить своё имя и пароль
+    Route::put('/profile', [ProfileController::class, 'update']);
+    Route::put('/profile/password', [ProfileController::class, 'password'])->middleware('throttle:password');
 
     // 2FA в профиле: получить QR → подтвердить кодом → (по желанию) выключить кодом
     Route::post('/2fa/setup', [TwoFactorController::class, 'setup']);

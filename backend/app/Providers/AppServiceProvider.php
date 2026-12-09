@@ -42,5 +42,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(10)->by($byUser($request)));
         RateLimiter::for('comments', fn (Request $request) => Limit::perMinute(10)->by($byUser($request)));
         RateLimiter::for('ratings', fn (Request $request) => Limit::perMinute(30)->by($byUser($request)));
+        // Смена пароля проверяет текущий пароль — не больше 5 попыток в минуту, чтобы его не подбирали
+        RateLimiter::for('password', fn (Request $request) => Limit::perMinute(5)->by($byUser($request)));
     }
 }

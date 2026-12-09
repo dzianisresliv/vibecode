@@ -5,6 +5,7 @@ import { Toast } from "@/app/components/toast";
 import { PageHeader, PrimaryLink } from "../page-header";
 import { ToolCard } from "../tools/tool-card";
 import { TwoFactorPanel } from "./two-factor-panel";
+import { AccountForms } from "./account-forms";
 import { first } from "../form-utils";
 import { pageParam, Pagination } from "../pagination";
 
@@ -32,6 +33,9 @@ async function Profile({ searchParams }: { searchParams: SearchParams }) {
   // Сюда ведёт форма «Добавить инструмент» с ?created=id (&images=failed)
   const created = typeof params.created === "string" ? params.created : "";
   const imagesFailed = params.images === "failed";
+  // После смены имени или пароля форма ведёт сюда с ?done=name / ?done=password
+  const done = first(params.done);
+  const doneMessage = done === "name" ? "Имя сохранено." : done === "password" ? "Пароль изменён. Другие входы закрыты." : "";
 
   return (
     <>
@@ -72,6 +76,10 @@ async function Profile({ searchParams }: { searchParams: SearchParams }) {
           </div>
         </dl>
       </section>
+
+      {doneMessage && <Toast key={done} message={doneMessage} clearParams={["done"]} />}
+
+      <AccountForms name={user.name} />
 
       <TwoFactorPanel enabled={user.two_factor_enabled} recoveryCodesLeft={user.recovery_codes_left} />
 

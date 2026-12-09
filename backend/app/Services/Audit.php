@@ -29,6 +29,8 @@ class Audit
         'comment.created' => 'Комментарий добавлен',
         'comment.deleted' => 'Комментарий удалён',
         'tool.rated' => 'Инструмент оценён',
+        'profile.updated' => 'Имя изменено',
+        'password.changed' => 'Пароль изменён',
         'user.created' => 'Пользователь создан',
         'user.updated' => 'Пользователь изменён',
         'user.disabled' => 'Вход пользователю отключён',
